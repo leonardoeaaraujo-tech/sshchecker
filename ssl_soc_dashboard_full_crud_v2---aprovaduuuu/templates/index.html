@@ -1,0 +1,1095 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>SSL SOC Dashboard - Advanced</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --bg:#f3f6fb;
+  --panel:#ffffff;
+  --panel-soft:#f7fbf8;
+  --line:#d6e1dc;
+  --line-strong:#bfd0c7;
+  --text:#0d1412;
+  --muted:#51635d;
+  --heading:#0b1a15;
+  --bg-accent-a:#deebff;
+  --bg-accent-b:#e9f3ff;
+  --primary:#0f5b3c;
+  --neon:#2bff9b;
+  --valid:#0f8f5a;
+  --expiring:#8d8d2b;
+  --expired:#d64545;
+  --error:#8456f8;
+  --input-bg:#ffffff;
+  --btn-bg:#0f5b3c;
+  --btn-border:#0a402a;
+  --btn-text:#eafff5;
+  --btn-shadow:rgba(43,255,155,.2);
+  --progress-track:#e9f0fb;
+  --progress-track-border:#d2deef;
+  --progress-fill-a:#0f5b3c;
+  --progress-fill-b:#2bff9b;
+  --table-head:#f3faf6;
+  --table-row-hover:#f4fbf7;
+}
+body[data-theme="dark"]{
+  --bg:#08100d;
+  --panel:#101915;
+  --panel-soft:#0d1612;
+  --line:#1e352b;
+  --line-strong:#2a4438;
+  --text:#d8ece2;
+  --muted:#95b4a5;
+  --heading:#e7fff3;
+  --bg-accent-a:#0f2a20;
+  --bg-accent-b:#103325;
+  --primary:#16a165;
+  --neon:#47ffb2;
+  --valid:#34dd95;
+  --expiring:#c7bd52;
+  --expired:#ff7272;
+  --error:#b996ff;
+  --input-bg:#0b1411;
+  --btn-bg:#0a1410;
+  --btn-border:#16a165;
+  --btn-text:#47ffb2;
+  --btn-shadow:rgba(71,255,178,.24);
+  --progress-track:#14211b;
+  --progress-track-border:#244036;
+  --progress-fill-a:#16a165;
+  --progress-fill-b:#47ffb2;
+  --table-head:#0f1914;
+  --table-row-hover:#13211a;
+}
+
+*{ box-sizing:border-box; }
+body{
+  margin:0;
+  padding:24px 28px;
+  color:var(--text);
+  font-family:'Manrope', sans-serif;
+  background:
+    radial-gradient(circle at 100% 0, var(--bg-accent-a) 0, transparent 36%),
+    radial-gradient(circle at 0 100%, var(--bg-accent-b) 0, transparent 35%),
+    var(--bg);
+}
+.app-shell{
+  max-width:1560px;
+  margin:0 auto;
+  display:grid;
+  gap:16px;
+}
+body.focus-mode .kpi-grid,
+body.focus-mode .chart-container{
+  display:none;
+}
+body.focus-mode .app-shell{
+  gap:12px;
+}
+h2{
+  margin:0;
+  font-size:22px;
+  font-weight:800;
+  letter-spacing:.1px;
+  color:var(--heading);
+}
+.subtitle{
+  margin-top:4px;
+  color:var(--muted);
+  font-size:13px;
+}
+.brand-logo{
+  width:100%;
+  max-width:420px;
+  height:auto;
+}
+.logo-dark{ display:none; }
+body[data-theme="dark"] .logo-clean{ display:none; }
+body[data-theme="dark"] .logo-dark{ display:block; }
+.panel{
+  border:1px solid var(--line);
+  background:var(--panel);
+  border-radius:16px;
+  padding:18px;
+  box-shadow:0 12px 28px rgba(17,33,56,.06);
+}
+.panel-title{
+  margin:0 0 8px;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.6px;
+  color:var(--muted);
+}
+
+textarea, button, select, input{
+  border:1px solid var(--line-strong);
+  border-radius:10px;
+  padding:12px 14px;
+  color:var(--text);
+  background:var(--input-bg);
+  font-family:'IBM Plex Mono', monospace;
+  font-size:14px;
+}
+input::placeholder, textarea::placeholder{ color:#8ba0bb; }
+textarea{
+  width:100%;
+  height:128px;
+  resize:vertical;
+}
+button{
+  cursor:pointer;
+  transition:.18s ease;
+  background:var(--btn-bg);
+  border-color:var(--btn-border);
+  color:var(--btn-text);
+  font-weight:700;
+}
+button:hover{
+  transform:translateY(-1px);
+  box-shadow:0 0 0 2px var(--btn-shadow);
+}
+
+.profile-grid{
+  display:grid;
+  gap:12px;
+  grid-template-columns:1.9fr auto auto 1.4fr auto;
+}
+#profileSelect, #newProfile{ width:100%; }
+.btn-primary{ background:var(--btn-bg); }
+.btn-danger{ background:var(--btn-bg); }
+
+.scan-grid{
+  display:grid;
+  gap:12px;
+  grid-template-columns:1fr auto auto;
+  align-items:end;
+}
+#verificar{
+  min-width:200px;
+  font-weight:700;
+}
+#clearCheck{
+  min-width:140px;
+}
+.clean-row{
+  margin-top:8px;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.clean-row label{
+  font-size:12px;
+  color:var(--muted);
+  font-weight:700;
+}
+#cleanHostsBtn{
+  min-width:140px;
+}
+.auto-update-row{
+  margin-top:10px;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.auto-update-row label{
+  font-size:12px;
+  color:var(--muted);
+  font-weight:700;
+}
+#autoInterval{
+  width:90px;
+  text-align:center;
+}
+#autoStatus{
+  font-size:12px;
+  color:var(--muted);
+}
+
+#progressWrap{
+  margin-top:12px;
+  display:none;
+  padding:10px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--panel-soft);
+}
+#progressText{ font-size:12px; color:var(--muted); margin-bottom:8px; }
+#progressBar{
+  width:100%;
+  height:10px;
+  border-radius:999px;
+  overflow:hidden;
+  border:1px solid var(--progress-track-border);
+  background:var(--progress-track);
+}
+#progressFill{
+  width:0%;
+  height:100%;
+  background:linear-gradient(90deg, var(--progress-fill-a), var(--progress-fill-b));
+  transition:width .25s ease;
+}
+#errorBanner{
+  margin-top:8px;
+  min-height:16px;
+  color:#b33a3a;
+  font-size:12px;
+}
+
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(180px,1fr));
+  gap:12px;
+}
+.kpi-card{
+  padding:14px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--panel-soft);
+}
+.kpi-label{
+  font-size:11px;
+  color:var(--muted);
+  margin-bottom:6px;
+  font-weight:700;
+}
+.kpi-value{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:24px;
+  line-height:1;
+  font-weight:700;
+}
+.kpi-total .kpi-value{ color:var(--primary); }
+.kpi-valid .kpi-value{ color:var(--neon); text-shadow:0 0 10px rgba(43,255,155,.22); }
+.kpi-expiring .kpi-value{ color:var(--expiring); }
+.kpi-expired .kpi-value{ color:var(--expired); }
+.kpi-error .kpi-value{ color:var(--error); }
+
+.chart-container{
+  width:100%;
+  height:360px;
+}
+canvas{ max-width:100%; max-height:100%; }
+
+.toolbar{
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--panel-soft);
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr auto auto;
+  gap:12px;
+  align-items:center;
+}
+.toolbar input, .toolbar select{
+  width:100%;
+  margin:0;
+}
+#clearFilters{
+  margin:0;
+  background:var(--btn-bg);
+}
+#exportCsv{
+  margin:0;
+  background:var(--btn-bg);
+}
+#resultCount{
+  display:inline-block;
+  margin-top:8px;
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid #c9ddd2;
+  color:#22473a;
+  background:var(--panel-soft);
+  font-size:12px;
+}
+.mini{ color:var(--muted); font-size:12px; }
+
+table{
+  width:100%;
+  margin-top:14px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  overflow:hidden;
+  background:var(--panel);
+}
+th{
+  padding:12px 10px;
+  text-align:left;
+  color:#2c4e42;
+  font-size:12px;
+  letter-spacing:.4px;
+  font-weight:700;
+  background:var(--table-head);
+  border-bottom:1px solid var(--line);
+}
+td{
+  font-family:'IBM Plex Mono', monospace;
+  padding:11px 10px;
+  border-bottom:1px solid #edf2f9;
+}
+tr:last-child td{ border-bottom:none; }
+tr:hover td{ background:var(--table-row-hover); }
+
+.valid{ color:var(--valid); font-weight:700; }
+.expiring{ color:var(--expiring); font-weight:700; }
+.expired{ color:var(--expired); font-weight:700; }
+.error{ color:var(--error); font-weight:700; }
+.topbar{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+}
+.theme-switch{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:700;
+}
+.layout-switch{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.focus-switch{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.layout-select{
+  min-width:120px;
+  padding:8px 10px;
+  font-size:12px;
+}
+.retro-toggle{
+  position:relative;
+  width:64px;
+  height:34px;
+  display:inline-block;
+}
+.retro-toggle input{
+  opacity:0;
+  width:0;
+  height:0;
+  position:absolute;
+}
+.retro-slider{
+  position:absolute;
+  inset:0;
+  border-radius:999px;
+  background:linear-gradient(180deg,#111,#1a1a1a);
+  border:2px solid #000;
+  box-shadow:inset 0 0 0 2px #2b2b2b, 0 2px 0 rgba(0,0,0,.22);
+  transition:.2s ease;
+}
+.retro-slider::before{
+  content:"";
+  position:absolute;
+  width:24px;
+  height:24px;
+  left:3px;
+  top:3px;
+  border-radius:50%;
+  background:linear-gradient(180deg,#f1f3f5,#cdd5dd);
+  border:1px solid #8a9097;
+  box-shadow:0 1px 2px rgba(0,0,0,.35);
+  transition:.2s ease;
+}
+.retro-toggle input:checked + .retro-slider{
+  background:linear-gradient(180deg,#0a3624,#0f5b3c);
+  box-shadow:inset 0 0 0 2px #124d34, 0 0 12px rgba(43,255,155,.35);
+}
+.retro-toggle input:checked + .retro-slider::before{
+  transform:translateX(30px);
+}
+.theme-label-strong{
+  color:var(--text);
+}
+
+@media (max-width: 960px){
+  body{ padding:14px; }
+  .profile-grid, .scan-grid, .toolbar{ grid-template-columns:1fr; }
+  .kpi-grid{ grid-template-columns:1fr 1fr; }
+  .brand-logo{ max-width:320px; }
+  .topbar{ flex-direction:column; align-items:flex-start; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+<div class="topbar">
+<div>
+<img class="brand-logo logo-clean" src="{{ url_for('static', filename='logo-claro.png') }}" alt="CheckCertificado">
+<img class="brand-logo logo-dark" src="{{ url_for('static', filename='logo-dark.png') }}" alt="CheckCertificado">
+</div>
+<div class="theme-switch">
+<div class="layout-switch">
+<span>Width</span>
+<select id="layoutSelect" class="layout-select" onchange="setLayout(this.value)">
+<option value="compact">Compact</option>
+<option value="default">Default</option>
+<option value="wide">Wide</option>
+</select>
+</div>
+<label class="focus-switch"><input id="focusModeToggle" type="checkbox" onchange="toggleFocusMode()"> Focus Mode</label>
+<span>Clean</span>
+<label class="retro-toggle" title="Alternar tema">
+<input id="themeToggle" type="checkbox" onchange="toggleTheme()">
+<span class="retro-slider"></span>
+</label>
+<span class="theme-label-strong">Dark</span>
+</div>
+</div>
+
+<div class="panel">
+<p class="panel-title">PROFILE MANAGEMENT</p>
+<div class="profile-grid">
+<select id="profileSelect"></select>
+<button onclick="loadProfile()">Load</button>
+<button class="btn-danger" onclick="deleteProfile()">Delete</button>
+<input type="text" id="newProfile" placeholder="New profile name">
+<button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+</div>
+</div>
+
+<div class="panel">
+<p class="panel-title">HOST SCAN</p>
+<div class="scan-grid">
+<textarea id="urls" placeholder="One host per line"></textarea>
+<button id="verificar" onclick="runCheck()">CHECK</button>
+<button id="clearCheck" type="button" onclick="clearCheck()">CLEAR</button>
+</div>
+<div class="clean-row">
+<label><input id="autoCleanToggle" type="checkbox" checked> Auto-clean pasted list</label>
+<button id="cleanHostsBtn" type="button" onclick="cleanHostsNow()">Clean List</button>
+</div>
+<div class="auto-update-row">
+<label><input id="autoUpdateToggle" type="checkbox" onchange="toggleAutoUpdate()"> Auto Update</label>
+<label>Interval (sec)</label>
+<input id="autoInterval" type="number" min="10" step="1" value="30" onchange="handleAutoIntervalChange()" onblur="handleAutoIntervalChange()">
+<span id="autoStatus">Auto update is off</span>
+</div>
+<div id="progressWrap">
+<div id="progressText">Preparing...</div>
+<div id="progressBar"><div id="progressFill"></div></div>
+</div>
+<div id="errorBanner"></div>
+</div>
+
+<div class="kpi-grid">
+<div class="kpi-card kpi-total"><div class="kpi-label">TOTAL</div><div class="kpi-value" id="kpiTotal">0</div></div>
+<div class="kpi-card kpi-valid"><div class="kpi-label">VALID</div><div class="kpi-value" id="kpiValid">0</div></div>
+<div class="kpi-card kpi-expiring"><div class="kpi-label">EXPIRING SOON</div><div class="kpi-value" id="kpiExpiring">0</div></div>
+<div class="kpi-card kpi-expired"><div class="kpi-label">EXPIRED</div><div class="kpi-value" id="kpiExpired">0</div></div>
+<div class="kpi-card kpi-error"><div class="kpi-label">ERROR</div><div class="kpi-value" id="kpiError">0</div></div>
+</div>
+
+<div class="panel chart-container">
+<canvas id="statusChart"></canvas>
+</div>
+
+<div class="toolbar">
+<input id="searchInput" type="text" placeholder="Search host, CN, issuer, SAN, or error...">
+<select id="statusFilter">
+<option value="ALL">Status: All</option>
+<option value="VALID">VALID</option>
+<option value="EXPIRING SOON">EXPIRING SOON</option>
+<option value="EXPIRED">EXPIRED</option>
+<option value="ERROR">ERROR</option>
+</select>
+<select id="sortBy">
+<option value="Host">Sort by Host</option>
+<option value="Status">Sort by Status</option>
+<option value="Days_Left">Sort by Days</option>
+<option value="CN">Sort by CN</option>
+<option value="Issuer">Sort by Issuer</option>
+<option value="TLS">Sort by TLS</option>
+</select>
+<select id="sortDir">
+<option value="asc">Ascending</option>
+<option value="desc">Descending</option>
+</select>
+<button id="clearFilters" onclick="clearFilters()">Clear Filters</button>
+<button id="exportCsv" type="button" onclick="exportCsv()">Export CSV</button>
+</div>
+<div class="mini" style="margin-top:8px;">
+<span id="resultCount">0 result(s)</span>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Host</th>
+<th>Status</th>
+<th>Days</th>
+<th>CN</th>
+<th>Issuer</th>
+<th>TLS</th>
+<th>Cipher</th>
+<th>SAN</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody id="results"></tbody>
+</table>
+</div>
+
+<script>
+let chart;
+let pollingId = null;
+let tableData = [];
+let filteredData = [];
+let lastSummary = {};
+let isChecking = false;
+let autoUpdateEnabled = false;
+let autoUpdateTimer = null;
+let autoUpdateCountdownTimer = null;
+let autoUpdateNextRunAt = 0;
+const STATUS_LABELS = ["VALID","EXPIRING SOON","EXPIRED","ERROR"];
+
+function cssVar(name){
+return getComputedStyle(document.body).getPropertyValue(name).trim();
+}
+
+function setTheme(theme){
+const normalized = theme === "dark" ? "dark" : "clean";
+document.body.setAttribute("data-theme", normalized);
+localStorage.setItem("ssl-dashboard-theme", normalized);
+updateThemeToggle();
+if(Object.keys(lastSummary).length){
+renderChart(lastSummary);
+}
+}
+
+function updateThemeToggle(){
+const theme = document.body.getAttribute("data-theme") || "clean";
+document.getElementById("themeToggle").checked = theme === "dark";
+}
+
+function setLayout(layout){
+const normalized = ["compact","default","wide"].includes(layout) ? layout : "default";
+const app = document.querySelector(".app-shell");
+if(!app) return;
+if(normalized === "compact") app.style.maxWidth = "1320px";
+if(normalized === "default") app.style.maxWidth = "1560px";
+if(normalized === "wide") app.style.maxWidth = "1720px";
+localStorage.setItem("ssl-dashboard-layout", normalized);
+const sel = document.getElementById("layoutSelect");
+if(sel) sel.value = normalized;
+}
+
+function toggleTheme(){
+setTheme(document.getElementById("themeToggle").checked ? "dark" : "clean");
+}
+
+function toggleFocusMode(){
+const enabled = document.getElementById("focusModeToggle").checked;
+document.body.classList.toggle("focus-mode", enabled);
+localStorage.setItem("ssl-dashboard-focus-mode", enabled ? "1" : "0");
+}
+
+function normalizeHost(raw){
+let host = String(raw || "").trim().toLowerCase();
+if(!host) return "";
+host = host.replace(/^https?:\/\//i, "");
+host = host.split("/")[0].split("?")[0].split("#")[0];
+host = host.replace(/:\d+$/, "");
+host = host.replace(/\s+/g, "");
+if(!host) return "";
+if(!/^[a-z0-9.-]+$/.test(host)) return "";
+if(host.startsWith(".") || host.endsWith(".") || host.startsWith("-") || host.endsWith("-")) return "";
+return host;
+}
+
+function sanitizeHostsText(text){
+const seen = new Set();
+const out = [];
+for(const line of String(text || "").split("\n")){
+const host = normalizeHost(line);
+if(!host || seen.has(host)) continue;
+seen.add(host);
+out.push(host);
+}
+return out.join("\n");
+}
+
+function cleanHostsNow(){
+const el = document.getElementById("urls");
+el.value = sanitizeHostsText(el.value);
+}
+
+function handleHostsPaste(){
+if(!document.getElementById("autoCleanToggle").checked) return;
+setTimeout(cleanHostsNow, 0);
+}
+
+function getAutoIntervalSeconds(){
+const input = document.getElementById("autoInterval");
+const raw = Number(input.value);
+const interval = Number.isFinite(raw) ? Math.floor(raw) : 30;
+return Math.max(10, interval);
+}
+
+function handleAutoIntervalChange(){
+const interval = getAutoIntervalSeconds();
+document.getElementById("autoInterval").value = interval;
+localStorage.setItem("ssl-dashboard-auto-interval", String(interval));
+if(autoUpdateEnabled){
+scheduleAutoUpdate();
+}
+}
+
+function updateAutoStatus(text){
+document.getElementById("autoStatus").textContent = text;
+}
+
+function clearAutoUpdateTimer(){
+if(autoUpdateTimer){
+clearTimeout(autoUpdateTimer);
+autoUpdateTimer = null;
+}
+if(autoUpdateCountdownTimer){
+clearInterval(autoUpdateCountdownTimer);
+autoUpdateCountdownTimer = null;
+}
+autoUpdateNextRunAt = 0;
+}
+
+function scheduleAutoUpdate(){
+clearAutoUpdateTimer();
+if(!autoUpdateEnabled) return;
+const interval = getAutoIntervalSeconds();
+autoUpdateNextRunAt = Date.now() + (interval * 1000);
+updateAutoStatus(`Next refresh in ${interval}s`);
+autoUpdateCountdownTimer = setInterval(()=>{
+if(!autoUpdateEnabled || !autoUpdateNextRunAt){
+clearAutoUpdateTimer();
+return;
+}
+const remaining = Math.max(0, Math.ceil((autoUpdateNextRunAt - Date.now()) / 1000));
+updateAutoStatus(`Next refresh in ${remaining}s`);
+if(remaining <= 0 && autoUpdateCountdownTimer){
+clearInterval(autoUpdateCountdownTimer);
+autoUpdateCountdownTimer = null;
+}
+}, 1000);
+autoUpdateTimer = setTimeout(()=>{
+if(!autoUpdateEnabled || isChecking) return;
+runCheck(true);
+}, interval * 1000);
+}
+
+function toggleAutoUpdate(){
+autoUpdateEnabled = document.getElementById("autoUpdateToggle").checked;
+localStorage.setItem("ssl-dashboard-auto-enabled", autoUpdateEnabled ? "1" : "0");
+if(autoUpdateEnabled){
+const interval = getAutoIntervalSeconds();
+updateAutoStatus(`Auto update is on (${interval}s)`);
+if(!isChecking){
+scheduleAutoUpdate();
+}
+} else {
+clearAutoUpdateTimer();
+updateAutoStatus("Auto update is off");
+}
+}
+
+function runCheck(fromAuto=false){
+if(isChecking) return;
+const urls = document.getElementById("urls").value.split("\n").filter(u=>u.trim()!="");
+if(urls.length===0){
+if(fromAuto){
+autoUpdateEnabled = false;
+document.getElementById("autoUpdateToggle").checked = false;
+localStorage.setItem("ssl-dashboard-auto-enabled", "0");
+clearAutoUpdateTimer();
+updateAutoStatus("Auto update stopped: no hosts to check");
+} else {
+showError("Please provide at least one host.");
+}
+return;
+}
+
+isChecking = true;
+clearAutoUpdateTimer();
+setLoadingState(true);
+showError("");
+updateProgress(0, 0, urls.length);
+
+fetch("/check/start",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({urls:urls})
+})
+.then(async r=>{
+const payload = await r.json();
+if(!r.ok){
+throw new Error(payload.error || "Failed to start check");
+}
+return payload;
+})
+.then(({job_id})=>{
+if(pollingId) clearInterval(pollingId);
+pollingId = setInterval(()=>pollStatus(job_id), 500);
+})
+.catch(err=>{
+isChecking = false;
+setLoadingState(false);
+showError(err.message || "Unexpected error");
+if(autoUpdateEnabled){
+scheduleAutoUpdate();
+}
+});
+}
+
+function renderTable(data){
+tableData = Array.isArray(data) ? data : [];
+applyFiltersAndRender();
+}
+
+function applyFiltersAndRender(){
+const tbody = document.getElementById("results");
+tbody.innerHTML="";
+const searchValue = document.getElementById("searchInput").value.trim().toLowerCase();
+const statusValue = document.getElementById("statusFilter").value;
+const sortBy = document.getElementById("sortBy").value;
+const sortDir = document.getElementById("sortDir").value;
+
+let filtered = tableData.filter(item=>{
+if(statusValue !== "ALL" && item.Status !== statusValue) return false;
+if(!searchValue) return true;
+const haystack = [
+item.Host, item.CN, item.Issuer, item.SAN, item.Error_Detail, item.TLS, item.Cipher, item.Status
+].join(" ").toLowerCase();
+return haystack.includes(searchValue);
+});
+
+filtered.sort((a,b)=>{
+const av = a[sortBy];
+const bv = b[sortBy];
+let result = 0;
+if(sortBy === "Days_Left"){
+result = Number(av || 0) - Number(bv || 0);
+} else {
+result = String(av || "").localeCompare(String(bv || ""), "pt-BR", { sensitivity: "base" });
+}
+return sortDir === "asc" ? result : -result;
+});
+
+filtered.forEach(item=>{
+
+let cls="";
+if(item.Status==="VALID") cls="valid";
+if(item.Status==="EXPIRING SOON") cls="expiring";
+if(item.Status==="EXPIRED") cls="expired";
+if(item.Status==="ERROR") cls="error";
+
+const row=`
+<tr>
+<td>${item.Host}</td>
+<td class="${cls}">${item.Status}</td>
+<td>${item.Days_Left}</td>
+<td>${item.CN}</td>
+<td>${item.Issuer}</td>
+<td>${item.TLS}</td>
+<td>${item.Cipher}</td>
+<td>${item.SAN}</td>
+<td>${item.Error_Detail || "-"}</td>
+</tr>`;
+
+tbody.innerHTML+=row;
+});
+filteredData = filtered;
+document.getElementById("resultCount").textContent = `${filtered.length} result(s)`;
+updateChartSelection();
+}
+
+function clearFilters(){
+document.getElementById("searchInput").value = "";
+document.getElementById("statusFilter").value = "ALL";
+document.getElementById("sortBy").value = "Host";
+document.getElementById("sortDir").value = "asc";
+applyFiltersAndRender();
+}
+
+function clearCheck(){
+document.getElementById("urls").value = "";
+showError("");
+document.getElementById("progressWrap").style.display = "none";
+document.getElementById("progressFill").style.width = "0%";
+document.getElementById("progressText").textContent = "Preparing...";
+setLoadingState(false);
+clearFilters();
+tableData = [];
+lastSummary = {};
+applyFiltersAndRender();
+renderKpis({}, 0);
+if(chart){
+chart.destroy();
+chart = null;
+}
+clearAutoUpdateTimer();
+if(autoUpdateEnabled){
+updateAutoStatus(`Auto update is on (${getAutoIntervalSeconds()}s)`);
+}
+}
+
+function exportCsv(){
+if(!filteredData.length){
+showError("No results to export.");
+return;
+}
+const headers = ["Host","Status","Days_Left","CN","Issuer","TLS","Cipher","SAN","Error_Detail"];
+const escapeCsv = (value) => {
+const text = String(value ?? "");
+if (text.includes(",") || text.includes("\"") || text.includes("\n")) {
+return `"${text.replace(/\"/g, "\"\"")}"`;
+}
+return text;
+};
+
+const lines = [headers.join(",")];
+for (const row of filteredData){
+lines.push(headers.map((h)=>escapeCsv(row[h])).join(","));
+}
+
+const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+a.href = url;
+a.download = `ssl-report-${stamp}.csv`;
+document.body.appendChild(a);
+a.click();
+a.remove();
+URL.revokeObjectURL(url);
+showError("");
+}
+
+function updateProgress(percent, completed, total){
+document.getElementById("progressWrap").style.display = "block";
+document.getElementById("progressFill").style.width = `${percent}%`;
+document.getElementById("progressText").textContent = `Progress: ${completed}/${total} (${percent}%)`;
+}
+
+function setLoadingState(isLoading){
+document.getElementById("verificar").disabled = isLoading;
+document.getElementById("verificar").style.opacity = isLoading ? "0.6" : "1";
+if(!isLoading){
+if(pollingId){
+clearInterval(pollingId);
+pollingId = null;
+}
+}
+}
+
+function showError(message){
+document.getElementById("errorBanner").textContent = message || "";
+}
+
+function pollStatus(jobId){
+fetch("/check/status/"+jobId)
+.then(async r=>{
+const payload = await r.json();
+if(!r.ok){
+throw new Error(payload.error || "Failed to fetch status");
+}
+return payload;
+})
+.then(status=>{
+const p = status.progress || {percent:0, completed:0, total:0};
+updateProgress(p.percent, p.completed, p.total);
+
+if(status.state==="DONE"){
+renderChart(status.summary || {});
+renderTable(status.data || []);
+updateProgress(100, p.total, p.total);
+isChecking = false;
+setLoadingState(false);
+fetch("/check/cleanup/"+jobId,{method:"DELETE"}).catch(()=>{});
+if(autoUpdateEnabled){
+scheduleAutoUpdate();
+}
+}
+})
+.catch(err=>{
+isChecking = false;
+setLoadingState(false);
+showError(err.message || "Error while tracking progress");
+if(autoUpdateEnabled){
+scheduleAutoUpdate();
+}
+});
+}
+
+function renderChart(summary){
+lastSummary = summary || {};
+const ctx=document.getElementById("statusChart").getContext("2d");
+if(chart) chart.destroy();
+const data = [
+summary["VALID"]||0,
+summary["EXPIRING SOON"]||0,
+summary["EXPIRED"]||0,
+summary["ERROR"]||0
+];
+const total = data.reduce((acc, n)=>acc+n, 0);
+renderKpis(summary, total);
+
+chart=new Chart(ctx,{
+type:"bar",
+data:{
+labels:STATUS_LABELS,
+datasets:[{
+data:data,
+borderWidth:1,
+borderRadius:8,
+backgroundColor:[
+"rgba(15,143,90,0.9)",
+"rgba(141,141,43,0.88)",
+"rgba(214,69,69,0.85)",
+"rgba(132,86,248,0.85)"
+],
+borderColor:[
+"#2bff9b",
+"#8d8d2b",
+"#d64545",
+"#8456f8"
+]
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+indexAxis:"y",
+plugins:{
+legend:{display:false},
+tooltip:{
+callbacks:{
+label:(ctx)=>{
+const val = Number(ctx.raw || 0);
+const pct = total > 0 ? ((val/total)*100).toFixed(1) : "0.0";
+return `${val} host(s) - ${pct}%`;
+}
+}
+}
+},
+scales:{
+x:{
+beginAtZero:true,
+ticks:{color:cssVar("--muted"), precision:0},
+grid:{color:cssVar("--line")}
+},
+y:{
+ticks:{color:cssVar("--text")},
+grid:{display:false}
+}
+},
+onClick:(evt, elements)=>{
+if(!elements.length) return;
+const index = elements[0].index;
+const clickedStatus = STATUS_LABELS[index];
+const statusFilter = document.getElementById("statusFilter");
+statusFilter.value = (statusFilter.value === clickedStatus) ? "ALL" : clickedStatus;
+applyFiltersAndRender();
+}
+}
+});
+updateChartSelection();
+}
+
+function renderKpis(summary, total){
+document.getElementById("kpiTotal").textContent = total;
+document.getElementById("kpiValid").textContent = summary["VALID"] || 0;
+document.getElementById("kpiExpiring").textContent = summary["EXPIRING SOON"] || 0;
+document.getElementById("kpiExpired").textContent = summary["EXPIRED"] || 0;
+document.getElementById("kpiError").textContent = summary["ERROR"] || 0;
+}
+
+function updateChartSelection(){
+if(!chart) return;
+const selected = document.getElementById("statusFilter").value;
+const activeAlpha = "0.92";
+const inactiveAlpha = "0.28";
+const colorMap = {
+  "VALID":[15,143,90],
+  "EXPIRING SOON":[141,141,43],
+  "EXPIRED":[214,69,69],
+  "ERROR":[132,86,248]
+};
+chart.data.datasets[0].backgroundColor = STATUS_LABELS.map(label=>{
+  const rgb = colorMap[label];
+  const alpha = (selected === "ALL" || selected === label) ? activeAlpha : inactiveAlpha;
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+});
+chart.update();
+}
+
+refreshProfiles();
+setTheme(localStorage.getItem("ssl-dashboard-theme") || "clean");
+setLayout(localStorage.getItem("ssl-dashboard-layout") || "default");
+document.getElementById("focusModeToggle").checked = localStorage.getItem("ssl-dashboard-focus-mode") === "1";
+toggleFocusMode();
+document.getElementById("autoCleanToggle").checked = localStorage.getItem("ssl-dashboard-auto-clean") !== "0";
+document.getElementById("autoCleanToggle").addEventListener("change", ()=>{
+localStorage.setItem("ssl-dashboard-auto-clean", document.getElementById("autoCleanToggle").checked ? "1" : "0");
+});
+document.getElementById("urls").addEventListener("paste", handleHostsPaste);
+document.getElementById("autoInterval").value = Math.max(10, Number(localStorage.getItem("ssl-dashboard-auto-interval") || 30));
+document.getElementById("autoUpdateToggle").checked = localStorage.getItem("ssl-dashboard-auto-enabled") === "1";
+toggleAutoUpdate();
+
+function refreshProfiles(){
+fetch("/profiles").then(r=>r.json()).then(data=>{
+const select=document.getElementById("profileSelect");
+select.innerHTML="";
+data.profiles.forEach(p=>{
+const opt=document.createElement("option");
+opt.value=p;
+opt.text=p;
+select.appendChild(opt);
+});
+});
+}
+
+function loadProfile(){
+const name=document.getElementById("profileSelect").value;
+fetch("/profiles/"+name).then(r=>r.json()).then(data=>{
+document.getElementById("urls").value=data.hosts.join("\n");
+});
+}
+
+function saveProfile(){
+const name=document.getElementById("newProfile").value;
+const hosts=document.getElementById("urls").value.split("\n").filter(h=>h.trim()!="");
+fetch("/profiles",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({username:name,hosts:hosts})
+}).then(()=>refreshProfiles());
+}
+
+function deleteProfile(){
+const name=document.getElementById("profileSelect").value;
+fetch("/profiles/"+name,{method:"DELETE"}).then(()=>refreshProfiles());
+}
+
+document.getElementById("searchInput").addEventListener("input", applyFiltersAndRender);
+document.getElementById("statusFilter").addEventListener("change", applyFiltersAndRender);
+document.getElementById("sortBy").addEventListener("change", applyFiltersAndRender);
+document.getElementById("sortDir").addEventListener("change", applyFiltersAndRender);
+</script>
+
+</body>
+</html>
